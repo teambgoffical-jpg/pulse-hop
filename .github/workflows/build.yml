@@ -17,8 +17,21 @@ jobs:
           git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git
           (cd raylib/src && emmake make PLATFORM=PLATFORM_WEB -B)
           mkdir web
+          cat > shell.html <<'EOF'
+          <!doctype html>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <style>
+          body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1e1237}
+          canvas{width:min(100vw,150vh)!important;height:min(66.67vw,100vh)!important;touch-action:none}
+          @supports (height:100dvh){canvas{width:min(100vw,150dvh)!important;height:min(66.67vw,100dvh)!important}}
+          </style>
+          <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+          <script>var Module={canvas:document.getElementById('canvas')};</script>
+          {{{ SCRIPT }}}
+          EOF
           LIB=$(ls raylib/src/libraylib*.a | head -n 1)
-          em++ main.cpp "$LIB" -Iraylib/src -std=c++17 -Os -DPLATFORM_WEB -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -o web/index.html
+          em++ main.cpp "$LIB" -Iraylib/src -std=c++17 -Os -DPLATFORM_WEB -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 --shell-file shell.html -o web/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
