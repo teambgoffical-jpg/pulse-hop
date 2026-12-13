@@ -1,0 +1,26 @@
+name: web
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+      - run: |
+          git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git
+          (cd raylib/src && emmake make PLATFORM=PLATFORM_WEB -B)
+          mkdir web
+          LIB=$(ls raylib/src/libraylib*.a | head -n 1)
+          em++ main.cpp "$LIB" -Iraylib/src -std=c++17 -Os -DPLATFORM_WEB -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -o web/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
